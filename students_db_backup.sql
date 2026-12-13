@@ -124,17 +124,71 @@ SHOW FULL TABLES;
 
 -- STEP 11. Section 5.1, look at your schema
 
+SELECT DATABASE() AS my_schema;
+SHOW FULL TABLES;
 
 -- STEP 12. Section 5.2, look at the data types
-
-
+-- confrim data types for each field in the STUDENT table
+describe STUDENT;
 -- STEP 13. Section 5.3, create a table by copying with a subquery
 
+CREATE TABLE STUDENT_COPY AS
+SELECT student_id, first_name, last_name, gpa
+FROM STUDENT;
+
+SELECT * FROM STUDENT_COPY;
+
+
+SHOW CREATE TABLE STUDENT_COPY;
 
 -- STEP 14. Section 5.4, change the structure of the copy
 
+-- add a new column on the end
+ALTER TABLE STUDENT_COPY ADD COLUMN honors CHAR(1);
+
+-- make an existing column wider
+ALTER TABLE STUDENT_COPY MODIFY COLUMN last_name VARCHAR(50) NOT NULL;
+
+-- put back the primary key the copy did not inherit
+ALTER TABLE STUDENT_COPY ADD PRIMARY KEY (student_id);
+DESCRIBE STUDENT_COPY;
+
+--Constraint test, should fail because student_id is a primary key and must be unique
+INSERT INTO STUDENT_COPY VALUES (1,'Duplicate','Row',0.00,NULL);
+
+-- Remove the honors column/ error message: "Error Code: 1091. Can't DROP 'honors'; check that column/key exists"
+ALTER TABLE STUDENT_COPY DROP COLUMN honors;
 
 -- STEP 15. Section 5.5, insert, update and delete a row
 
+-- add a student
+INSERT INTO STUDENT_COPY VALUES (6,'Omar','Faruqi',3.10);
+SELECT * FROM STUDENT_COPY WHERE student_id = 6;
+
+-- change that student's grade average
+UPDATE STUDENT_COPY SET gpa = 3.35 WHERE student_id = 6;
+SELECT * FROM STUDENT_COPY WHERE student_id = 6;
+
+-- remove that student
+DELETE FROM STUDENT_COPY WHERE student_id = 6;
+SELECT COUNT(*) AS rows_left FROM STUDENT_COPY;
 
 -- STEP 16. Section 5.6, create a view and update through it
+
+CREATE VIEW HIGH_GPA AS
+SELECT student_id, first_name, last_name, gpa
+FROM STUDENT_COPY
+WHERE gpa >= 3.50;
+SELECT * FROM HIGH_GPA ORDER BY gpa DESC;
+
+-- before
+SELECT student_id, gpa FROM STUDENT_COPY WHERE student_id = 1;
+-- this UPDATE names the VIEW, not the table
+UPDATE HIGH_GPA SET gpa = 3.95 WHERE student_id = 1;
+-- after
+SELECT student_id, gpa FROM STUDENT_COPY WHERE student_id = 1;
+
+CREATE VIEW GPA_SUMMARY AS
+SELECT COUNT(*) AS n, ROUND(AVG(gpa), 2) AS avg_gpa
+FROM STUDENT_COPY;
+UPDATE GPA_SUMMARY SET avg_gpa = 4.00;
